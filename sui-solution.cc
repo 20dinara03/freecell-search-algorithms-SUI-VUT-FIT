@@ -8,7 +8,6 @@
 #include <tuple>
 #include <functional>
 
-//const size_t MEMORY_LIMIT = 50000000;  // 50 MB limit
 
 bool operator==(const SearchState &a, const SearchState &b) {
     return a.state_ == b.state_;
@@ -17,18 +16,13 @@ bool operator==(const SearchState &a, const SearchState &b) {
 // Breadth-First Search (BFS) implementation
 std::vector<SearchAction> BreadthFirstSearch::solve(const SearchState &init_state) {
 	std::queue<std::pair<SearchState, std::vector<SearchAction>>> frontier;
-    std::set<SearchState> explored;  // Используем std::set вместо unordered_set
+    std::set<SearchState> explored;  
 
     frontier.push({init_state, {}});
 
     while (!frontier.empty()) {
         auto [state, path] = frontier.front();
         frontier.pop();
-
-        // Early exit if memory usage exceeds the limit
-        // if (getCurrentRSS() > MEMORY_LIMIT) {
-        //     return {};
-        // }
 
         // Check for goal state immediately after dequeuing
         if (state.isFinal()) {
@@ -43,6 +37,10 @@ std::vector<SearchAction> BreadthFirstSearch::solve(const SearchState &init_stat
 
         // Expand to next states
         for (const auto &action : state.actions()) {
+            // Early exit if memory usage exceeds the limit
+            if (getCurrentRSS() > mem_limit_) {
+                return {};
+            }
             SearchState next_state = state;
             next_state.execute(action);
             auto new_path = path;
@@ -65,9 +63,9 @@ std::vector<SearchAction> DepthFirstSearch::solve(const SearchState &init_state)
         frontier.pop();
 
         // Early exit if memory usage exceeds the limit
-        // if (getCurrentRSS() > MEMORY_LIMIT) {
-        //     return {};
-        // }
+        if (getCurrentRSS() > mem_limit_ - 50) {
+            return {};
+        }
 
         // Return if goal state is reached
         if (state.isFinal()) {
@@ -135,9 +133,9 @@ std::vector<SearchAction> AStarSearch::solve(const SearchState &init_state) {
         frontier.pop();
 
         // Early exit if memory usage exceeds the limit
-        // if (getCurrentRSS() > MEMORY_LIMIT) {
-        //     return {};
-        // }
+        if (getCurrentRSS() > mem_limit_) {
+            return {};
+        }
 
         // Check for goal state
         if (state.isFinal()) {
