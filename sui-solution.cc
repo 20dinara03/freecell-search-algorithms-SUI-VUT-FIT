@@ -37,11 +37,16 @@ std::vector<SearchAction> BreadthFirstSearch::solve(const SearchState &init_stat
 
         // Expand to next states
         for (const auto &action : state.actions()) {
-            // Early exit if memory usage exceeds the limit
             if (getCurrentRSS() > mem_limit_ - 52428800) {
                 return {};
             }
-            SearchState next_state = action.execute(state); 
+            
+            SearchState next_state = action.execute(state);
+            
+            if (explored.count(next_state)) {
+                continue;  
+            }
+
             auto new_path = path;
             new_path.push_back(action);
             frontier.push({next_state, new_path});
