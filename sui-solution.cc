@@ -38,11 +38,10 @@ std::vector<SearchAction> BreadthFirstSearch::solve(const SearchState &init_stat
         // Expand to next states
         for (const auto &action : state.actions()) {
             // Early exit if memory usage exceeds the limit
-            if (getCurrentRSS() > mem_limit_) {
+            if (getCurrentRSS() > mem_limit_ - 52428800) {
                 return {};
             }
-            SearchState next_state = state;
-            next_state.execute(action);
+            SearchState next_state = action.execute(state); 
             auto new_path = path;
             new_path.push_back(action);
             frontier.push({next_state, new_path});
@@ -62,11 +61,6 @@ std::vector<SearchAction> DepthFirstSearch::solve(const SearchState &init_state)
         auto [state, path] = frontier.top();
         frontier.pop();
 
-        // Early exit if memory usage exceeds the limit
-        if (getCurrentRSS() > mem_limit_ - 50) {
-            return {};
-        }
-
         // Return if goal state is reached
         if (state.isFinal()) {
             return path;
@@ -79,8 +73,11 @@ std::vector<SearchAction> DepthFirstSearch::solve(const SearchState &init_state)
 
         // Expand to next states
         for (const auto &action : state.actions()) {
-            SearchState next_state = state;
-            next_state.execute(action);
+            // Early exit if memory usage exceeds the limit
+            if (getCurrentRSS() > mem_limit_ - 52428800) {
+                return {};
+            }
+            SearchState next_state = action.execute(state);  
             auto new_path = path;
             new_path.push_back(action);
             frontier.push({next_state, new_path});
@@ -132,11 +129,6 @@ std::vector<SearchAction> AStarSearch::solve(const SearchState &init_state) {
         auto [_, state, path] = frontier.top();
         frontier.pop();
 
-        // Early exit if memory usage exceeds the limit
-        if (getCurrentRSS() > mem_limit_) {
-            return {};
-        }
-
         // Check for goal state
         if (state.isFinal()) {
             return path;
@@ -147,8 +139,11 @@ std::vector<SearchAction> AStarSearch::solve(const SearchState &init_state) {
 
         // Expand to next states
         for (const auto &action : state.actions()) {
-            SearchState next_state = state;
-            next_state.execute(action);
+            // Early exit if memory usage exceeds the limit
+            if (getCurrentRSS() > mem_limit_ - 52428800) {
+                return {};
+            }
+            SearchState next_state = action.execute(state);
             double new_cost = cost_so_far[state] + 1;
             
             // Calculate heuristic
