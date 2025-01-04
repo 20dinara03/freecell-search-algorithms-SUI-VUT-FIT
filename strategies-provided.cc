@@ -16,6 +16,7 @@ DummySearch::DummySearch(size_t max_depth, size_t nb_attempts) :
 }
 
 std::vector<SearchAction> DummySearch::solve(const SearchState &init_state) {
+	std::cout << init_state.actions().size() << std::endl;
 	for (size_t i = 0; i < nb_attempts_; ++i) {
 		std::vector<SearchAction> solution;
 		SearchState working_state(init_state);
