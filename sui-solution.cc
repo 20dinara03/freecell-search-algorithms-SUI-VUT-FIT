@@ -5,56 +5,66 @@
 #include <set>
 #include <map>
 #include <unordered_map>
-#include <tuple>
-#include <functional>
-
+#include <algorithm>
 
 bool operator==(const SearchState &a, const SearchState &b) {
     return a.state_ == b.state_;
 }
 
-// Breadth-First Search (BFS) implementation
-std::vector<SearchAction> BreadthFirstSearch::solve(const SearchState &init_state) {
-	std::queue<std::pair<SearchState, std::vector<SearchAction>>> frontier;
-    std::set<SearchState> explored;  
+template<typename T>
+class TreeNode {
+public:
+    TreeNode() = default;
 
-    frontier.push({init_state, {}});
+    TreeNode(std::shared_ptr<T> value, std::shared_ptr<TreeNode<T>> parent = nullptr)
+        : data(std::move(value)), parentNode(std::move(parent)) {}
 
-    while (!frontier.empty()) {
-        auto [state, path] = frontier.front();
-        frontier.pop();
+    std::shared_ptr<T> data;
+    std::shared_ptr<TreeNode<T>> parentNode;
+};
 
-        // Check for goal state immediately after dequeuing
-        if (state.isFinal()) {
-            return path;
+std::vector<SearchAction> BreadthFirstSearch::solve(const SearchState &initialState) {
+    std::queue<std::pair<SearchState, std::shared_ptr<TreeNode<SearchAction>>>> openQueue;
+    std::vector<SearchAction> path;
+    std::set<SearchState> visitedStates{initialState};
+
+    openQueue.emplace(initialState, nullptr);
+
+    while (!openQueue.empty()) {
+        if (getCurrentRSS() + 50000000 > this->mem_limit_) {
+            return {};
         }
 
-        if (explored.count(state)) {
-            continue;
-        }
+        auto [currentState, currentNode] = openQueue.front();
+        openQueue.pop();
 
-        explored.insert(state);
+        auto possibleActions = currentState.actions();
 
-        // Expand to next states
-        for (const auto &action : state.actions()) {
-            if (getCurrentRSS() > mem_limit_ - 52428800) {
-                return {};
+        for (const auto& action : possibleActions) {
+            auto nextState = action.execute(currentState);
+
+            if (nextState.isFinal()) {
+                path.push_back(action);
+                auto traceNode = currentNode;
+                while (traceNode) {
+                    path.push_back(*(traceNode->data));
+                    traceNode = traceNode->parentNode;
+                }
+                std::reverse(path.begin(), path.end());
+                return path;
             }
-            
-            SearchState next_state = action.execute(state);
-            
-            if (explored.count(next_state)) {
-                continue;  
-            }
 
-            auto new_path = path;
-            new_path.push_back(action);
-            frontier.push({next_state, new_path});
+            if (visitedStates.count(nextState) == 0) {
+                visitedStates.insert(nextState);
+                auto actionNode = std::make_shared<SearchAction>(action);
+                auto newNode = std::make_shared<TreeNode<SearchAction>>(actionNode, currentNode);
+                openQueue.emplace(nextState, newNode);
+            }
         }
     }
-
-    return {};  // Return empty if no solution is found
+    return {};
 }
+
 
 // Depth-First Search (DFS) with depth limit
 std::vector<SearchAction> DepthFirstSearch::solve(const SearchState &init_state) {
@@ -113,7 +123,6 @@ struct SearchActionComparator {
     }
 };
 
-
 // A* Search implementation
 std::vector<SearchAction> AStarSearch::solve(const SearchState &init_state) {
 	std::priority_queue<
@@ -125,6 +134,7 @@ std::vector<SearchAction> AStarSearch::solve(const SearchState &init_state) {
 
     std::map<SearchState, double> cost_so_far;
     std::set<SearchState> explored;
+
 
     // Start with the initial state with priority 0
     frontier.push({0, init_state, {}});
