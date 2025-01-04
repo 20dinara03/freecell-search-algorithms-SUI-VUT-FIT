@@ -7,60 +7,67 @@
 #include <unordered_map>
 #include <algorithm>
 
+#define MEM_LIMIT_RESERVE 50 * 1000 * 1000
+
 bool operator==(const SearchState &a, const SearchState &b) {
-    return a.state_ == b.state_;
+  return a.state_ == b.state_;
 }
 
-template<typename T>
-class Node {
-public:
-    std::shared_ptr<T> data;
-    std::shared_ptr<Node<T>> parentNode;
-
-    Node(std::shared_ptr<T> value, std::shared_ptr<Node<T>> parent = nullptr)
-        : data(std::move(value)), parentNode(std::move(parent)) {}
+struct ParentNode {
+  std::shared_ptr<ParentNode> parent;
+  std::shared_ptr<SearchAction> action;
 };
 
-std::vector<SearchAction> BreadthFirstSearch::solve(const SearchState &initialState) {
-    std::queue<std::pair<SearchState, std::shared_ptr<Node<SearchAction>>>> openQueue;
-    std::vector<SearchAction> path;
-    std::set<SearchState> visitedStates{initialState};
+std::vector<SearchAction> BreadthFirstSearch::solve(const SearchState &init_state) {
+  std::queue<std::pair<SearchState, std::shared_ptr<ParentNode>>> q;
+  std::set<SearchState> explored;
 
-    openQueue.emplace(initialState, nullptr);
+  ParentNode init_parent = {nullptr, nullptr};
+  q.push({init_state, std::make_shared<ParentNode>(init_parent)});
 
-    while (!openQueue.empty()) {
-        if (getCurrentRSS() > mem_limit_ - 52428800) {
-                return {};
-            }
+  while (!q.empty()) {
+    auto [current_state, parent] = q.front();
+    q.pop();
 
-        auto [currentState, currentNode] = openQueue.front();
-        openQueue.pop();
-
-        auto possibleActions = currentState.actions();
-
-        for (const auto& action : possibleActions) {
-            auto nextState = action.execute(currentState);
-
-            if (nextState.isFinal()) {
-                path.push_back(action);
-                auto traceNode = currentNode;
-                while (traceNode) {
-                    path.push_back(*(traceNode->data));
-                    traceNode = traceNode->parentNode;
-                }
-                std::reverse(path.begin(), path.end());
-                return path;
-            }
-
-            if (visitedStates.count(nextState) == 0) {
-                visitedStates.insert(nextState);
-                auto actionNode = std::make_shared<SearchAction>(action);
-                auto newNode = std::make_shared<Node<SearchAction>>(actionNode, currentNode);
-                openQueue.emplace(nextState, newNode);
-            }
-        }
+    if (current_state.isFinal()) {
+      return {};
     }
-    return {};
+
+    explored.insert(current_state);
+
+    for (const auto& action : current_state.actions()) {
+      if (getCurrentRSS() > mem_limit_ - MEM_LIMIT_RESERVE) {
+        return {};
+      }
+
+      SearchState next_state = action.execute(current_state);
+
+      if (next_state.isFinal()) {
+        std::vector<SearchAction> solution;
+        solution.push_back(action);
+
+        auto tmp = parent;
+        while (tmp->parent) {
+          solution.push_back(*(tmp->action));
+          tmp = tmp->parent;
+        }
+
+        std::reverse(solution.begin(), solution.end());
+        return solution;
+      }
+
+      if (explored.find(next_state) != explored.end()) {
+        continue;
+      }
+
+      explored.insert(next_state);
+      std::shared_ptr<SearchAction> action_ptr = std::make_shared<SearchAction>(action);
+      ParentNode next_parent = {parent, action_ptr};
+      q.push({next_state, std::make_shared<ParentNode>(next_parent)});
+    }
+  }
+
+  return {};
 }
 
 
