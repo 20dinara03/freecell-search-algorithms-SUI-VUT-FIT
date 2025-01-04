@@ -31,9 +31,9 @@ std::vector<SearchAction> BreadthFirstSearch::solve(const SearchState &initialSt
     openQueue.emplace(initialState, nullptr);
 
     while (!openQueue.empty()) {
-        if (getCurrentRSS() + 50000000 > this->mem_limit_) {
-            return {};
-        }
+        if (getCurrentRSS() > mem_limit_ - 52428800) {
+                return {};
+            }
 
         auto [currentState, currentNode] = openQueue.front();
         openQueue.pop();
