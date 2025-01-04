@@ -12,19 +12,17 @@ bool operator==(const SearchState &a, const SearchState &b) {
 }
 
 template<typename T>
-class TreeNode {
+class Node {
 public:
-    TreeNode() = default;
-
-    TreeNode(std::shared_ptr<T> value, std::shared_ptr<TreeNode<T>> parent = nullptr)
-        : data(std::move(value)), parentNode(std::move(parent)) {}
-
     std::shared_ptr<T> data;
-    std::shared_ptr<TreeNode<T>> parentNode;
+    std::shared_ptr<Node<T>> parentNode;
+
+    Node(std::shared_ptr<T> value, std::shared_ptr<Node<T>> parent = nullptr)
+        : data(std::move(value)), parentNode(std::move(parent)) {}
 };
 
 std::vector<SearchAction> BreadthFirstSearch::solve(const SearchState &initialState) {
-    std::queue<std::pair<SearchState, std::shared_ptr<TreeNode<SearchAction>>>> openQueue;
+    std::queue<std::pair<SearchState, std::shared_ptr<Node<SearchAction>>>> openQueue;
     std::vector<SearchAction> path;
     std::set<SearchState> visitedStates{initialState};
 
@@ -57,7 +55,7 @@ std::vector<SearchAction> BreadthFirstSearch::solve(const SearchState &initialSt
             if (visitedStates.count(nextState) == 0) {
                 visitedStates.insert(nextState);
                 auto actionNode = std::make_shared<SearchAction>(action);
-                auto newNode = std::make_shared<TreeNode<SearchAction>>(actionNode, currentNode);
+                auto newNode = std::make_shared<Node<SearchAction>>(actionNode, currentNode);
                 openQueue.emplace(nextState, newNode);
             }
         }
