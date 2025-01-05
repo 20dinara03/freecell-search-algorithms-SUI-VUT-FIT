@@ -125,20 +125,8 @@ std::vector<SearchAction> DepthFirstSearch::solve(const SearchState &init_state)
   return {};  // Return empty if no solution is found
 }
 
-// Heuristic to calculate lower bound on the distance
-// This method is left unchanged as per the project instructions
 double StudentHeuristic::distanceLowerBound(const GameState &state) const {
-  int not_home = 0;
-
-  for (const auto &stack : state.stacks) {
-    for (const auto &card : stack.storage()) {
-      if (!cardIsHome(state, card)) {
-        not_home++;
-      }
-    }
-  }
-
-  return static_cast<double>(not_home);
+    return 0;
 }
 
 struct SearchActionComparator {
