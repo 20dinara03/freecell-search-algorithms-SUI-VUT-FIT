@@ -1,39 +1,98 @@
-# freecell
-AI-prepared implementation of [FreeCell](https://en.wikipedia.org/wiki/FreeCell).
-It serves as a basis for student homework in Artificial Intelligence and Machine Learning [course at FIT BUT](https://www.fit.vut.cz/study/course/SUI/.en).
+# FreeCell Search Algorithms (SUI / FIT VUT)
 
-## Compilation
-Simply run `make`.
-Requires C++17-able compiler.
-The Makefile assumes POSIX threads as available implementation for `std::thread`, but this can be replaced in the linking step.
-For Windows users it is required to link PSAPI library in the makefile with `-lpsapi` in `fc-sui:`.
+Private portfolio mirror of a collaborative coursework project for **Artificial Intelligence and Machine Learning (SUI)** at [FIT BUT](https://www.fit.vut.cz/study/course/SUI/.en).
 
-## Usage
-The build process results in binary `fc-sui`, which expects two positional arguments:
-Number of card deals to run and seed used for pseudo-random deal generation, thus allowing repeatable experiments.
+This repository implements classical **AI search** for solving [FreeCell](https://en.wikipedia.org/wiki/FreeCell) deals on top of a C++17 teaching framework: **BFS**, depth-limited **DFS**, and **A\*** with admissible / provided heuristics, plus memory-aware exploration.
 
-On top of that, a solver can be picked (`--solver`), currently allowing:
-* restarting greedy 1-path search (`dummy`)
-* breadth-first search (`bfs`)
-* depth-first search (`dfs`)
-  * has a depth limit controlled by `--dls-limit`
-* and A* (`a_star`) which allows to select heuristic:
-  * Number of cards not in their home destinations (`nb_not_home`). BEWARE: This is not a proper optimistic heuristic!
-  * Custom one (`student`).
+> **Visibility:** Private. Course materials, assignment framing, and redistribution rights must be reviewed before any public release.
 
-Note that in this public repository, BFS, DFS and A* are not implemented.
+## Co-authorship
 
-#### Deal difficulty
-By default, cards are dealt in a fully random fashion.
-While most of such games can be solved (estimates are well over 99.9 %), such solutions can be quite deep, esp. as this implementation does not expose super-moves.
-Therefore, blind search strategies can not be expected to find solutions to such games.
-For this purpose, easier deals can be produced by making a given number of reverse moves.
-This is controlled by `--easy-mode N`, where `N` is the maximal number of reverse moves made.
-Note that the depth of the solution is oftentimes much smaller than `N` because of automatic moves.
-Blind search strategies can be expected to solve deals up to `N` around 20.
-The A* with the default `nb_not_home` heuristic can realistically solve deals up to `N` around 35.
+| Author | Role (from Git history) |
+| --- | --- |
+| **Dinara Garipova** (`20dinara03` / `xgarip00`) | Primary implementation of search strategies in `sui-solution.cc`, BFS iteration & debugging, memory-limit integration |
+| **Evgeny Torbin** (`xtorbi00`) | Project bootstrap, state hashing support, collaborative BFS work |
 
-#### Memory usage
-Breadth-first strategies can get really wild allocating all the states to explore.
-Maximal memory consumption can be limited using `--mem-limit NB_BYTES`.
-If the program takes more than `NB_BYTES` in resident memory usage, it aborts itself.
+Commit authors are preserved as originally recorded. This portfolio mirror does **not** rewrite Git history or reassign authorship.
+
+## Algorithms & engineering
+
+| Solver | CLI | Technique |
+| --- | --- | --- |
+| Restarting greedy | `--solver dummy` | Random 1-path restarts (baseline) |
+| Breadth-first search | `--solver bfs` | FIFO frontier, hash-set of explored states, path reconstruction via parent pointers |
+| Depth-first search | `--solver dfs` | Stack frontier with `--dls-limit`, early abort on RSS memory limit |
+| A\* | `--solver a_star` | Priority queue on \(f = g + h\); heuristics `nb_not_home` (framework) and `student` (stub / course hook) |
+
+Engineering highlights in the student solution:
+
+- State identity via serialized `SearchState` hashing (`std::hash` over stream form)
+- Explicit **RSS memory guard** (`getCurrentRSS()` vs `--mem-limit`) with safety reserve
+- Path reconstruction for BFS through a parent linked structure
+- A\* cost map to avoid re-expanding worse paths to the same state
+
+Framework extras (course-provided): deal generation, `--easy-mode N` reverse-move deals, evaluation harness, Catch2 tests.
+
+## Tech stack
+
+- **Language:** C++17  
+- **Build:** GNU Make / `g++`  
+- **Concurrency / OS:** `std::thread` (POSIX); Windows builds may need `-lpsapi` for memory APIs  
+- **License of framework + solution tree:** [GNU GPL v3](./LICENSE)
+
+## Project structure
+
+| Path | Purpose |
+| --- | --- |
+| `sui-solution.cc` | Student search implementations (BFS / DFS / A\* / heuristic hook) |
+| `search-strategies.h` | Strategy interfaces |
+| `game.*`, `card*`, `move.*` | FreeCell domain model |
+| `fc-sui.cc` | CLI runner & experiment harness |
+| `test.cc` | Catch2 unit / integration tests |
+| `Makefile` | Build `fc-sui` and `test-bin` |
+
+Branches preserved: `main` (framework stub), `xgarip00` (**default** — complete student solution), `xtorbi00`.
+
+## Build & run
+
+```bash
+make            # produces ./fc-sui
+make test       # Catch2 suite via ./test-bin
+```
+
+Windows (MinGW example without Make):
+
+```bash
+g++ -std=c++17 -O2 -c *.cc
+# link object files into fc-sui.exe (add -lpsapi if required for memusage)
+```
+
+Usage:
+
+```bash
+./fc-sui <nb_deals> <seed> --solver bfs --easy-mode 12 --mem-limit 500000000
+./fc-sui 5 42 --solver dfs --dls-limit 20 --easy-mode 12 --mem-limit 500000000
+./fc-sui 5 42 --solver a_star --heuristic nb_not_home --easy-mode 15 --mem-limit 500000000
+```
+
+### Local verification snapshot (Windows, g++ UCRT64, 2026-12-08)
+
+| Solver | Deals | Easy mode | Solved | Avg length | Avg time | States expanded |
+| --- | --- | --- | --- | --- | --- | --- |
+| dummy | 3 | 10 | 3/3 (100%) | 14.67 | 211 µs | 88 |
+| bfs | 5 | 12 | 5/5 (100%) | 2.0 | 7.7 ms | 1772 |
+| dfs | 5 | 12 | 5/5 (100%) | 16.4 | 40.0 ms | 20585 |
+| a_star (`nb_not_home`) | 5 | 15 | 5/5 (100%) | 2.2 | 2.7 ms | 487 |
+
+Blind search is intended for `--easy-mode` deals; fully random deals can be extremely deep.
+
+## Academic & redistribution notice
+
+- Original teaching framework is provided by the SUI course at FIT VUT; solution code is joint student work.
+- This GitHub copy is a **portfolio archive**. Keep **Private** until redistribution of assignment text, binaries, and derivative works is explicitly cleared.
+- GPL-3 obligations apply to distribution of the combined work.
+- Do not present co-authored commits as sole authorship.
+
+## Upstream course context
+
+Public course page: [SUI – Artificial Intelligence and Machine Learning](https://www.fit.vut.cz/study/course/SUI/.en).
