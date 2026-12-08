@@ -1,10 +1,8 @@
-# FreeCell Search Algorithms (SUI / FIT VUT)
+﻿# FreeCell Search Algorithms (SUI / FIT VUT)
 
-Private portfolio mirror of a collaborative coursework project for **Artificial Intelligence and Machine Learning (SUI)** at [FIT BUT](https://www.fit.vut.cz/study/course/SUI/.en).
+Portfolio mirror of a collaborative coursework project for **Artificial Intelligence and Machine Learning (SUI)** at [FIT BUT](https://www.fit.vut.cz/study/course/SUI/.en).
 
 This repository implements classical **AI search** for solving [FreeCell](https://en.wikipedia.org/wiki/FreeCell) deals on top of a C++17 teaching framework: **BFS**, depth-limited **DFS**, and **A\*** with admissible / provided heuristics, plus memory-aware exploration.
-
-> **Visibility:** Private. Course materials, assignment framing, and redistribution rights must be reviewed before any public release.
 
 ## Co-authorship
 
@@ -51,7 +49,7 @@ Framework extras (course-provided): deal generation, `--easy-mode N` reverse-mov
 | `test.cc` | Catch2 unit / integration tests |
 | `Makefile` | Build `fc-sui` and `test-bin` |
 
-Branches preserved: `main` (framework stub), `xgarip00` (**default** — complete student solution), `xtorbi00`.
+Branches preserved: `main` (framework stub), `xgarip00` (**default** вЂ” complete student solution), `xtorbi00`.
 
 ## Build & run
 
@@ -79,7 +77,7 @@ Usage:
 
 | Solver | Deals | Easy mode | Solved | Avg length | Avg time | States expanded |
 | --- | --- | --- | --- | --- | --- | --- |
-| dummy | 3 | 10 | 3/3 (100%) | 14.67 | 211 µs | 88 |
+| dummy | 3 | 10 | 3/3 (100%) | 14.67 | 211 Вµs | 88 |
 | bfs | 5 | 12 | 5/5 (100%) | 2.0 | 7.7 ms | 1772 |
 | dfs | 5 | 12 | 5/5 (100%) | 16.4 | 40.0 ms | 20585 |
 | a_star (`nb_not_home`) | 5 | 15 | 5/5 (100%) | 2.2 | 2.7 ms | 487 |
@@ -95,4 +93,5 @@ Blind search is intended for `--easy-mode` deals; fully random deals can be extr
 
 ## Upstream course context
 
-Public course page: [SUI – Artificial Intelligence and Machine Learning](https://www.fit.vut.cz/study/course/SUI/.en).
+Public course page: [SUI вЂ“ Artificial Intelligence and Machine Learning](https://www.fit.vut.cz/study/course/SUI/.en).
+
